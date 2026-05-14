@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Tours · Análisis de Impacto — CS Huli</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue:      #2a62d4;
+      --blue-dark: #254478;
+      --teal:      #1ecad3;
+      --teal-dark: #0a7a80;
+      --yellow:    #ffce31;
+      --black:     #1e1e1e;
+      --gray:      #474747;
+      --white:     #ffffff;
+      --verde:     #22c55e;
+      --rojo:      #ef4444;
+      --font:      'Plus Jakarta Sans', sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--font);
+      background: #dce8f8;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Blobs ── */
+    .blob { position: fixed; border-radius: 50%; filter: blur(70px); pointer-events: none; z-index: 0; }
+    .bb1 { width:500px; height:500px; top:-160px; left:-160px;  background:rgba(42,98,212,.2);   animation:blobFloat 10s ease-in-out infinite; }
+    .bb2 { width:400px; height:400px; bottom:-90px; right:-90px; background:rgba(30,202,211,.18); animation:blobFloat 12s ease-in-out infinite reverse; }
+    .bb3 { width:300px; height:300px; top:40%; left:60%;        background:rgba(37,68,120,.13);  animation:blobFloat 9s ease-in-out infinite 2s; }
+    .bb4 { width:250px; height:250px; top:20%; right:10%;       background:rgba(255,206,49,.12); animation:blobFloat 11s ease-in-out infinite 1s; }
+    @keyframes blobFloat {
+      0%,100% { transform:translate(0,0) scale(1); }
+      33%     { transform:translate(22px,-28px) scale(1.04); }
+      66%     { transform:translate(-16px,16px) scale(.97); }
+    }
+
+    /* ── Layout ── */
+    .app { position:relative; z-index:1; height:100vh; display:flex; flex-direction:column; }
+
+    /* ── Header ── */
+    .header {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:10px max(24px, 3.5vw);
+    }
+    .logo { font-size:20px; font-weight:800; letter-spacing:-.03em; color:var(--blue-dark); }
+    .logo span { color:var(--blue); }
+    .tag {
+      font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+      color:var(--teal-dark); background:rgba(30,202,211,.12);
+      border:1px solid rgba(30,202,211,.3); padding:5px 14px; border-radius:20px;
+    }
+    .counter { font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:rgba(37,68,120,.45); }
+
+    /* ── Progress ── */
+    .progress-bar { height:3px; background:rgba(37,68,120,.1); margin:0 max(24px, 3.5vw); border-radius:3px; }
+    .progress-fill { height:100%; background:var(--teal); border-radius:3px; transition:width .4s cubic-bezier(.22,1,.36,1); }
+
+    /* ── Slides ── */
+    .slides-wrapper { flex:1; position:relative; overflow:hidden; }
+
+    .slide {
+      position:absolute; inset:0; padding:12px max(24px, 3.5vw) 10px;
+      display:none; flex-direction:column; justify-content:center;
+      gap:12px;
+      overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none;
+    }
+    .slide::-webkit-scrollbar { display:none; }
+    .slide.active  { display:flex; animation:slideIn .4s cubic-bezier(.22,1,.36,1) both; }
+    .slide.leaving { display:flex; animation:slideOut .3s cubic-bezier(.22,1,.36,1) both; }
+
+    @keyframes slideIn  { from{opacity:0;transform:translateX(30px)} to{opacity:1;transform:translateX(0)} }
+    @keyframes slideOut { from{opacity:1;transform:translateX(0)} to{opacity:0;transform:translateX(-30px)} }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+    .slide.active > * { animation:fadeUp .5s cubic-bezier(.22,1,.36,1) both; }
+    .slide.active > *:nth-child(2) { animation-delay:.06s; }
+    .slide.active > *:nth-child(3) { animation-delay:.12s; }
+    .slide.active > *:nth-child(4) { animation-delay:.18s; }
+    .slide.active > *:nth-child(5) { animation-delay:.24s; }
+
+    /* ── Glass ── */
+    .glass {
+      background:rgba(255,255,255,.52);
+      backdrop-filter:blur(24px) saturate(200%) brightness(1.05);
+      -webkit-backdrop-filter:blur(24px) saturate(200%) brightness(1.05);
+      border:1px solid rgba(255,255,255,.8);
+      box-shadow:0 2px 0 rgba(255,255,255,.9) inset,
+                 0 -1px 0 rgba(42,98,212,.06) inset,
+                 0 10px 36px rgba(37,68,120,.1),
+                 0 3px 10px rgba(37,68,120,.06);
+      border-radius:20px;
+    }
+
+    /* ── Typography ── */
+    .eyebrow { font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--teal-dark); margin-bottom:6px; }
+    .slide-title { font-size:clamp(20px, 2.4vh, 26px); font-weight:800; letter-spacing:-.03em; color:var(--blue-dark); line-height:1.2; max-width:100%; }
+    .slide-title em { color:var(--teal); font-style:normal; }
+
+    /* ── Badge ── */
+    .badge { display:inline-block; padding:3px 11px; border-radius:20px; font-size:12px; font-weight:700; }
+    .badge-teal   { background:rgba(30,202,211,.12); color:var(--teal-dark); border:1px solid rgba(30,202,211,.3); }
+    .badge-yellow { background:rgba(255,206,49,.15);  color:#946700;          border:1px solid rgba(255,206,49,.35); }
+    .badge-gray   { background:rgba(37,68,120,.08);   color:rgba(37,68,120,.5);border:1px solid rgba(37,68,120,.15); }
+
+    /* ── Nav ── */
+    .nav { display:flex; justify-content:space-between; align-items:center; padding:8px max(24px, 3.5vw) 14px; }
+    .dots { display:flex; gap:6px; align-items:center; }
+    .dot { width:6px; height:6px; border-radius:3px; background:rgba(37,68,120,.2); cursor:pointer; transition:all .3s; }
+    .dot.active { width:20px; background:var(--teal); }
+    .nav-btn {
+      display:flex; align-items:center; gap:8px; padding:9px 18px; border-radius:10px;
+      border:1px solid rgba(37,68,120,.15); background:rgba(255,255,255,.6);
+      cursor:pointer; font-family:var(--font); font-size:13px; font-weight:700; color:var(--blue-dark);
+      transition:all .2s; backdrop-filter:blur(10px);
+    }
+    .nav-btn:hover  { background:rgba(255,255,255,.9); border-color:var(--teal); color:var(--teal-dark); }
+    .nav-btn:disabled { opacity:.3; cursor:not-allowed; }
+
+    /* ══════════════════════════════
+       SLIDE-SPECIFIC STYLES
+    ══════════════════════════════ */
+
+    /* S1 – Ask */
+    .ask-kpis { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+    .ask-kpi  { padding:14px 16px; border-radius:16px; position:relative; overflow:hidden; min-height:clamp(82px, 11vh, 108px); }
+    .ask-kpi::after { content:''; position:absolute; bottom:0;left:0;right:0; height:3px; background:var(--teal); border-radius:0 0 16px 16px; }
+    .ask-kpi.bad::after { background:var(--rojo); }
+    .ask-kpi.bad .ask-num { color:#b91c1c; }
+    .ask-num  { font-size:clamp(24px, 3.2vh, 36px); font-weight:800; letter-spacing:-.05em; color:var(--teal-dark); line-height:1; margin-bottom:4px; }
+    .ask-lbl  { font-size:13px; font-weight:700; color:var(--blue-dark); margin-bottom:2px; }
+    .ask-sub  { font-size:12px; color:var(--gray); }
+    .ask-body { padding:14px 18px; border-left:3px solid var(--teal); border-radius:12px; }
+    .ask-body p { font-size:14px; font-weight:500; color:var(--blue-dark); line-height:1.6; }
+    .ask-body strong { color:var(--teal-dark); }
+    .asks-row { display:flex; gap:8px; flex-wrap:wrap; }
+
+    /* S2 – Problema + Caída */
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .insight { padding:16px; border-radius:16px; position:relative; overflow:hidden; }
+    .insight h3 { font-size:13px; font-weight:800; color:var(--blue-dark); margin:8px 0 5px; letter-spacing:-.01em; }
+    .insight p  { font-size:12px; color:var(--gray); line-height:1.5; }
+    .insight.pos { background:rgba(34,197,94,.08); }
+    .insight.neg { background:rgba(239,68,68,.08); }
+    .insight.pos::after { content:''; position:absolute; bottom:0;left:0;right:0; height:4px; background:var(--verde); border-radius:0 0 16px 16px; }
+    .insight.neg::after { content:''; position:absolute; bottom:0;left:0;right:0; height:4px; background:var(--rojo);  border-radius:0 0 16px 16px; }
+    .fall-row { display:grid; grid-template-columns:1fr 1fr 2fr; gap:10px; }
+    .fall-stat-sm { padding:12px 16px; border-radius:14px; text-align:center; position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:center; }
+    .fall-stat-sm::after { content:''; position:absolute; bottom:0;left:0;right:0; height:3px; background:var(--rojo); border-radius:0 0 16px 16px; }
+    .fall-big-sm { font-size:clamp(26px, 3.8vh, 44px); font-weight:800; letter-spacing:-.05em; color:#b91c1c; line-height:1; }
+    .fall-lbl-sm { font-size:11px; font-weight:700; color:var(--gray); margin-top:4px; }
+    .fall-chart-sm { padding:8px 12px; border-radius:14px; position:relative; height:clamp(80px, 11vh, 110px); }
+
+    /* S3 – Análisis y opciones */
+    .kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+    .kpi { padding:12px 10px; border-radius:16px; text-align:center; position:relative; overflow:hidden; }
+    .kpi::after { content:''; position:absolute; bottom:0;left:0;right:0; height:3px; border-radius:0 0 16px 16px; }
+    .kpi.teal::after   { background:var(--teal); }
+    .kpi.green::after  { background:var(--verde); }
+    .kpi.yellow::after { background:var(--yellow); }
+    .kpi.blue::after   { background:var(--blue); }
+    .kpi .val { font-size:clamp(22px, 3vh, 34px); font-weight:800; letter-spacing:-.05em; line-height:1; margin-bottom:3px; }
+    .kpi.teal .val   { color:var(--teal-dark); }
+    .kpi.green .val  { color:#15803d; }
+    .kpi.yellow .val { color:#946700; }
+    .kpi.blue .val   { color:var(--blue); }
+    .kpi .lbl { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:rgba(37,68,120,.45); }
+    .kpi .sub { font-size:11px; font-weight:600; color:var(--gray); margin-top:2px; }
+    .ana-two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .ana-chart-wrap { padding:10px 14px; border-radius:16px; position:relative; height:clamp(130px, 18vh, 175px); }
+    .options-list { display:flex; flex-direction:column; gap:10px; padding:16px 18px; border-radius:16px; }
+    .options-header { font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:rgba(37,68,120,.45); margin-bottom:2px; }
+    .option-item { display:flex; align-items:flex-start; gap:10px; }
+    .option-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; margin-top:4px; }
+    .option-dot.danger { background:var(--rojo); }
+    .option-dot.rec    { background:var(--teal); }
+    .option-label { font-size:13px; font-weight:800; color:var(--blue-dark); margin-bottom:2px; }
+    .option-risk  { font-size:11px; color:var(--gray); line-height:1.4; }
+
+    /* S4 – Recomendación */
+    .rec-grid { display:grid; grid-template-columns:2fr 1fr; gap:14px; }
+    .rec-list { display:flex; flex-direction:column; gap:9px; }
+    .rec-item { padding:11px 14px; border-radius:14px; display:flex; align-items:flex-start; gap:12px; }
+    .rec-icon { width:28px; height:28px; border-radius:8px; background:rgba(30,202,211,.15); display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+    .rec-text h4 { font-size:13px; font-weight:800; color:var(--blue-dark); margin-bottom:2px; }
+    .rec-text p  { font-size:12px; color:var(--gray); line-height:1.4; }
+    .side-cards { display:flex; flex-direction:column; gap:10px; }
+    .risk-box { padding:14px 18px; border-radius:16px; border-left:3px solid var(--yellow); }
+    .risk-lbl { font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:#946700; margin-bottom:6px; }
+    .future-box { padding:14px 18px; border-radius:14px; border-left:3px solid var(--teal); }
+    .future-lbl { font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--teal-dark); margin-bottom:5px; }
+    .side-text { font-size:12px; font-weight:500; color:var(--blue-dark); line-height:1.5; }
+
+    /* S5 – Próximos pasos */
+    .steps-wrap { padding:16px 20px; border-radius:20px; }
+    table { width:100%; border-collapse:separate; border-spacing:0 8px; }
+    th { font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:rgba(37,68,120,.45); text-align:left; padding:0 12px 4px; }
+    td { padding:10px 12px; background:rgba(255,255,255,.38); font-size:13px; color:var(--blue-dark); font-weight:600; }
+    tr td:first-child { border-radius:10px 0 0 10px; font-weight:800; color:var(--teal-dark); }
+    tr td:last-child  { border-radius:0 10px 10px 0; }
+    .bottom-cards { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .bottom-card { padding:16px 18px; border-radius:16px; }
+    .bc-lbl { font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; margin-bottom:6px; }
+    .bc-text { font-size:13px; font-weight:500; color:var(--blue-dark); line-height:1.5; }
+  </style>
+</head>
+<body>
+
+<div class="blob bb1"></div>
+<div class="blob bb2"></div>
+<div class="blob bb3"></div>
+<div class="blob bb4"></div>
+
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo"><span>+</span>Huli</div>
+    <div class="tag">Customer Success · Product Tours</div>
+    <div class="counter" id="counter">01 / 05</div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="pfill" style="width:20%"></div></div>
+
+  <!-- ══════════ SLIDES ══════════ -->
+  <div class="slides-wrapper">
+
+    <!-- S1: AGENDA + ASK -->
+    <div class="slide active" data-n="1">
+      <div class="eyebrow">Agenda &amp; Ask</div>
+      <div class="slide-title">Necesitamos los datos de mayo antes de decidir<br>el siguiente paso en <em>Product Tours</em></div>
+
+      <div class="ask-kpis">
+        <div class="glass ask-kpi">
+          <div class="ask-num">125</div>
+          <div class="ask-lbl">Empresas con Product Tours</div>
+          <div class="ask-sub">vs. 111 sin Product Tours</div>
+        </div>
+        <div class="glass ask-kpi">
+          <div class="ask-num">+8.8</div>
+          <div class="ask-lbl">Puntos de diferencia en peak</div>
+          <div class="ask-sub">Efecto real, estadísticamente significativo</div>
+        </div>
+        <div class="glass ask-kpi bad">
+          <div class="ask-num">57%</div>
+          <div class="ask-lbl">Caen desde su peak</div>
+          <div class="ask-sub">No sabemos cuándo ni por qué</div>
+        </div>
+      </div>
+
+      <div class="glass ask-body">
+        <p>Tenemos evidencia de que Product Tours <strong>funciona en el corto plazo</strong>, pero el efecto no se mantiene. Antes de expandir o cancelar, necesitamos identificar el <strong>punto exacto de caída</strong>. Eso requiere los datos de mayo.</p>
+      </div>
+
+      <div class="asks-row">
+        <span class="badge badge-teal">✓ Mantener A/B testing activo</span>
+        <span class="badge badge-teal">✓ Retomar análisis en mayo</span>
+        <span class="badge badge-teal">✓ Decidir por convicción, no por impulso</span>
+      </div>
+    </div>
+
+    <!-- S2: PROBLEMA / OPORTUNIDAD (S2 + S5 fusionados) -->
+    <div class="slide" data-n="2">
+      <div class="eyebrow">El Problema y la Oportunidad</div>
+      <div class="slide-title">Product Tours <em>mueve el score</em> — pero el efecto no se mantiene</div>
+
+      <div class="two-col">
+        <div class="glass insight pos">
+          <div style="font-size:22px;">📈</div>
+          <h3>La buena noticia</h3>
+          <p>Las empresas con Product Tours alcanzan un score máximo mayor. El efecto es estadísticamente real (p = 0.02) y hay 1.29x más probabilidad de estar en zona Saludable en su momento peak.</p>
+        </div>
+        <div class="glass insight neg">
+          <div style="font-size:22px;">📉</div>
+          <h3>El problema</h3>
+          <p>El 57% de las empresas con Product Tours cae desde su peak. El score actual (~43 pts) ya es similar al grupo sin Product Tours. El efecto inicial se pierde por completo.</p>
+        </div>
+      </div>
+
+      <div class="fall-row">
+        <div class="glass fall-stat-sm">
+          <div class="fall-big-sm">57%</div>
+          <div class="fall-lbl-sm">caen desde<br>su peak</div>
+        </div>
+        <div class="glass fall-stat-sm">
+          <div class="fall-big-sm">−26</div>
+          <div class="fall-lbl-sm">puntos de<br>caída promedio</div>
+        </div>
+        <div class="glass fall-chart-sm">
+          <canvas id="fallChart"></canvas>
+        </div>
+      </div>
+
+      <div class="glass" style="padding:13px 18px;border-left:3px solid var(--rojo);border-radius:12px;">
+        <p style="font-size:13px;font-weight:600;color:var(--blue-dark);line-height:1.5;">
+          <strong style="color:#b91c1c;">Sin saber cuándo y por qué ocurre la caída,</strong> cualquier decisión sobre Product Tours es un impulso. Con el dato correcto podemos diseñar una intervención de retención.
+        </p>
+      </div>
+    </div>
+
+    <!-- S3: ANÁLISIS Y OPCIONES (S4 + S6 fusionados, S3 metodología integrada en contexto) -->
+    <div class="slide" data-n="3">
+      <div class="eyebrow">Análisis y Opciones</div>
+      <div class="slide-title">El efecto es real y significativo — <em>pero la caída define tres caminos posibles</em></div>
+
+      <div class="kpi-row">
+        <div class="glass kpi teal">
+          <div class="val">0.021</div>
+          <div class="lbl">p-value</div>
+          <div class="sub">Significativo ✓</div>
+        </div>
+        <div class="glass kpi green">
+          <div class="val">1.29x</div>
+          <div class="lbl">Riesgo Relativo</div>
+          <div class="sub">Más probable zona Saludable</div>
+        </div>
+        <div class="glass kpi yellow">
+          <div class="val">64.8%</div>
+          <div class="lbl">Neutral + Saludable</div>
+          <div class="sub">En su momento peak Con PT</div>
+        </div>
+        <div class="glass kpi blue">
+          <div class="val">0.15</div>
+          <div class="lbl">r biserial</div>
+          <div class="sub">Efecto pequeño pero real</div>
+        </div>
+      </div>
+
+      <div class="ana-two-col">
+        <div class="glass ana-chart-wrap">
+          <canvas id="scoreChart"></canvas>
+        </div>
+        <div class="glass options-list">
+          <div class="options-header">Tres caminos posibles</div>
+          <div class="option-item">
+            <div class="option-dot danger"></div>
+            <div>
+              <div class="option-label">A · Expandir PT ahora</div>
+              <div class="option-risk">Riesgo: escalamos sin saber por qué el efecto no se mantiene. Podemos amplificar el problema.</div>
+            </div>
+          </div>
+          <div class="option-item">
+            <div class="option-dot danger"></div>
+            <div>
+              <div class="option-label">B · Cancelar PT</div>
+              <div class="option-risk">Riesgo: abandonamos un efecto estadísticamente real (p = 0.021). Dejamos valor en la mesa.</div>
+            </div>
+          </div>
+          <div class="option-item">
+            <div class="option-dot rec"></div>
+            <div>
+              <div class="option-label">C · Mantener y analizar en mayo ✓</div>
+              <div class="option-risk">Con los datos de caída podemos diseñar la intervención correcta. Es la única decisión fundamentada.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- S4: RECOMENDACIÓN (con riesgo) — antes S7 -->
+    <div class="slide" data-n="4">
+      <div class="eyebrow">La Recomendación</div>
+      <div class="slide-title">Mantener el A/B testing y <em>retomar en mayo</em> con datos suficientes</div>
+
+      <div class="rec-grid">
+        <div class="rec-list">
+          <div class="glass rec-item">
+            <div class="rec-icon">✓</div>
+            <div class="rec-text">
+              <h4>Mantener A/B testing activo</h4>
+              <p>Los contactos nuevos siguen entrando a PT de forma controlada. No interrumpir el experimento.</p>
+            </div>
+          </div>
+          <div class="glass rec-item">
+            <div class="rec-icon">✓</div>
+            <div class="rec-text">
+              <h4>Retomar análisis a finales de mayo</h4>
+              <p>Con más puntos históricos podremos calcular exactamente en cuántos días ocurre la caída y qué la detona.</p>
+            </div>
+          </div>
+          <div class="glass rec-item">
+            <div class="rec-icon">✓</div>
+            <div class="rec-text">
+              <h4>No expandir ni cancelar PT hasta entonces</h4>
+              <p>La evidencia es prometedora pero incompleta. Decidir ahora sería por impulso, no por convicción.</p>
+            </div>
+          </div>
+          <div class="glass rec-item">
+            <div class="rec-icon">🚀</div>
+            <div class="rec-text">
+              <h4>Este experimento abre la puerta a más análisis</h4>
+              <p>La metodología ya está construida y puede replicarse para otras iniciativas de CS.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-cards">
+          <div class="glass risk-box">
+            <div class="risk-lbl">⚠ Riesgo principal</div>
+            <p class="side-text">El tiempo. La caída ya está ocurriendo sin intervención. Pero actuar sin el dato correcto puede generar más retrabajo que esperar a mayo.</p>
+          </div>
+          <div class="glass future-box">
+            <div class="future-lbl">🔭 Horizonte</div>
+            <p class="side-text">Una vez identificado el punto de caída: segunda campaña de PT, meet con CSM, o recordatorio automatizado. El análisis de mayo define cuál.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- S5: PLAN + PRÓXIMOS PASOS — antes S8 -->
+    <div class="slide" data-n="5">
+      <div class="eyebrow">Plan &amp; Próximos Pasos</div>
+      <div class="slide-title">Tres acciones concretas — <em>aquí y ahora</em></div>
+
+      <div class="glass steps-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Acción</th>
+              <th>Responsable</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>01</td>
+              <td>Mantener A/B testing activo sin modificaciones</td>
+              <td>Equipo CS</td>
+              <td>Hoy</td>
+              <td><span class="badge badge-teal">En curso</span></td>
+            </tr>
+            <tr>
+              <td>02</td>
+              <td>Retomar análisis: identificar días a la caída y detonadores</td>
+              <td>Itzia</td>
+              <td>Finales de mayo</td>
+              <td><span class="badge badge-yellow">Pendiente</span></td>
+            </tr>
+            <tr>
+              <td>03</td>
+              <td>Revisión con liderazgo CS + diseño de intervención de retención</td>
+              <td>CS + Liderazgo</td>
+              <td>Junio 2026</td>
+              <td><span class="badge badge-gray">Por programar</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bottom-cards">
+        <div class="glass bottom-card" style="border-left:3px solid var(--teal);">
+          <div class="bc-lbl" style="color:var(--teal-dark);">Lo que necesitamos del liderazgo</div>
+          <p class="bc-text">Confirmación de que el A/B testing continúa activo y espacio en agenda para la revisión de resultados en junio.</p>
+        </div>
+        <div class="glass bottom-card" style="border-left:3px solid var(--blue);">
+          <div class="bc-lbl" style="color:var(--blue);">Visión a largo plazo</div>
+          <p class="bc-text">La metodología construida puede replicarse. Product Tours es el primer experimento de datos estructurado del equipo CS.</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /slides-wrapper -->
+
+  <!-- Nav -->
+  <div class="nav">
+    <button class="nav-btn" id="prevBtn" onclick="nav(-1)" disabled>← Anterior</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav-btn" id="nextBtn" onclick="nav(1)">Siguiente →</button>
+  </div>
+
+</div><!-- /app -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  let cur = 1;
+  const TOTAL = 5;
+
+  const dotsEl = document.getElementById('dots');
+  for (let i = 1; i <= TOTAL; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 1 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dotsEl.appendChild(d);
+  }
+
+  function nav(dir) { goTo(cur + dir); }
+
+  function goTo(n) {
+    if (n < 1 || n > TOTAL) return;
+    const old = document.querySelector('.slide.active');
+    old.classList.remove('active');
+    old.classList.add('leaving');
+    setTimeout(() => old.classList.remove('leaving'), 350);
+
+    cur = n;
+    const next = document.querySelector(`[data-n="${cur}"]`);
+    next.classList.add('active');
+
+    document.getElementById('counter').textContent =
+      String(cur).padStart(2,'0') + ' / ' + String(TOTAL).padStart(2,'0');
+    document.getElementById('pfill').style.width = (cur / TOTAL * 100) + '%';
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === cur - 1));
+    document.getElementById('prevBtn').disabled = cur === 1;
+    document.getElementById('nextBtn').disabled = cur === TOTAL;
+    document.getElementById('nextBtn').textContent = cur === TOTAL ? 'Fin' : 'Siguiente →';
+
+    if (cur === 2) initFallChart();
+    if (cur === 3) initScoreChart();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') nav(1);
+    if (e.key === 'ArrowLeft') nav(-1);
+  });
+
+  const chartDefaults = {
+    backgroundColor: 'rgba(255,255,255,.92)',
+    borderColor: 'rgba(37,68,120,.12)',
+    borderWidth: 1, padding: 10, cornerRadius: 10,
+    titleColor: 'rgba(37,68,120,.5)', bodyColor: '#1e1e1e'
+  };
+  const tickStyle = { font: { family: "'Plus Jakarta Sans', sans-serif", size: 11, weight: '600' }, color: 'rgba(37,68,120,.4)' };
+  const gridStyle = { color: 'rgba(37,68,120,.08)' };
+
+  let sc, fc;
+
+  function initScoreChart() {
+    if (sc) return;
+    sc = new Chart(document.getElementById('scoreChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: ['Con Product Tours', 'Sin Product Tours'],
+        datasets: [{
+          label: 'Score máximo promedio',
+          data: [55.6, 46.8],
+          backgroundColor: ['rgba(30,202,211,.28)', 'rgba(37,68,120,.14)'],
+          borderColor:      ['rgba(30,202,211,.85)', 'rgba(37,68,120,.4)'],
+          borderWidth: 2, borderRadius: 10,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { ...chartDefaults } },
+        scales: {
+          y: { min: 30, max: 68, ticks: tickStyle, grid: gridStyle },
+          x: { ticks: { ...tickStyle, color: '#254478', font: { ...tickStyle.font, size: 13 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  function initFallChart() {
+    if (fc) return;
+    fc = new Chart(document.getElementById('fallChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: ['Peak · Con PT', 'Actual · Con PT', 'Peak · Sin PT', 'Actual · Sin PT'],
+        datasets: [{
+          data: [55.6, 43, 46.8, 43],
+          backgroundColor: ['rgba(30,202,211,.28)', 'rgba(239,68,68,.2)', 'rgba(37,68,120,.18)', 'rgba(37,68,120,.12)'],
+          borderColor:      ['rgba(30,202,211,.8)',  'rgba(239,68,68,.7)',  'rgba(37,68,120,.4)',  'rgba(37,68,120,.3)'],
+          borderWidth: 2, borderRadius: 8,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { ...chartDefaults } },
+        scales: {
+          y: { min: 28, max: 64, ticks: tickStyle, grid: gridStyle },
+          x: { ticks: { ...tickStyle, color: '#254478', maxRotation: 0, font: { ...tickStyle.font, size: 9 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+</script>
+</body>
+</html>
